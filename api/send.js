@@ -36,7 +36,7 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Unauthorized." });
   }
 
-  const { name, email, message } = req.body || {};
+  const { name, to_email, email, message } = req.body || {};
 
   if (
     typeof name !== "string" ||
@@ -55,7 +55,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "One or more fields are too long." });
   }
 
-  const toAddresses = [email.trim()];
+  const toAddresses = [to_email.trim()];
 
   try {
     const resendResponse = await fetch("https://api.resend.com/emails", {
