@@ -51,7 +51,7 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Unauthorized." });
   }
 
-  const { name, to_email, email, message } = req.body || {};
+  const { name, to_email, email, message, from, subject } = req.body || {};
 
   if (
     typeof name !== "string" ||
@@ -64,6 +64,14 @@ export default async function handler(req, res) {
     setCorsHeaders(res, origin);
     return res.status(400).json({ error: "Provide name, email, and message." });
   }
+
+  const fromLabel =
+    typeof from === "string" && from.trim() !== "" ? from.trim() : "Contact";
+
+  const subjectFinal =
+    typeof subject === "string" && subject.trim() !== ""
+      ? subject.trim()
+      : `Message from ${name.trim()}`;
 
   if (name.length > 100 || email.length > 254 || message.length > 5000) {
     setCorsHeaders(res, origin);
@@ -80,10 +88,10 @@ export default async function handler(req, res) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Website contact <onboarding@resend.dev>", // or your verified domain
+        from: `${fromLabel} <onboarding@resend.dev>`,
         to: toAddresses,
         reply_to: email.trim(),
-        subject: `Website message from ${name.trim()}`,
+        subject: subjectFinal,
         text: [
           `Name: ${name.trim()}`,
           `Email: ${email.trim()}`,
