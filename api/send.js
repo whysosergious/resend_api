@@ -1,38 +1,39 @@
-const ALLOW_ALL_ORIGINS = false;
 const allowedOrigins = new Set([
   "https://YOUR_GITHUB_USERNAME.github.io",
   "http://localhost:5500",
   "http://127.0.0.1:5500",
 ]);
 
-function corsHeaders(origin) {
+function setCorsHeaders(res, origin) {
   const allowedOrigin = allowedOrigins.has(origin) ? origin : "";
 
-  return {
-    "Access-Control-Allow-Origin": allowedOrigin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-Api-Key",
-    "Content-Type": "application/json; charset=utf-8",
-    Vary: "Origin",
-  };
+  if (allowedOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+  }
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Api-Key");
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
 }
 
 export default async function handler(req, res) {
   const origin = req.headers.origin || "";
-  const headers = corsHeaders(origin);
 
-  // Required for browser CORS preflight requests.
+  // CORS preflight
   if (req.method === "OPTIONS") {
-    return res.status(204).setHeader(headers).end();
+    setCorsHeaders(res, origin);
+    return res.status(204).end();
   }
 
   if (req.method !== "POST") {
-    return res.status(405).setHeader(headers).json({ error: "Use POST." });
+    setCorsHeaders(res, origin);
+    return res.status(405).json({ error: "Use POST." });
   }
 
-  // Do not rely on CORS as authentication.
+  // Secret check
   if (req.headers["x-api-key"] !== process.env.ENDPOINT_SECRET) {
-    return res.status(401).setHeader(headers).json({ error: "Unauthorized." });
+    setCorsHeaders(res, origin);
+    return res.status(401).json({ error: "Unauthorized." });
   }
 
   const { name, email, message } = req.body || {};
@@ -45,19 +46,16 @@ export default async function handler(req, res) {
     !email.trim() ||
     !message.trim()
   ) {
-    return res
-      .status(400)
-      .setHeader(headers)
-      .json({ error: "Provide name, email, and message." });
+    setCorsHeaders(res, origin);
+    return res.status(400).json({ error: "Provide name, email, and message." });
   }
 
-  // Basic size cap to reduce abuse.
   if (name.length > 100 || email.length > 254 || message.length > 5000) {
-    return res
-      .status(400)
-      .setHeader(headers)
-      .json({ error: "One or more fields are too long." });
+    setCorsHeaders(res, origin);
+    return res.status(400).json({ error: "One or more fields are too long." });
   }
+
+  const toAddresses = [email.trim()];
 
   try {
     const resendResponse = await fetch("https://api.resend.com/emails", {
@@ -67,8 +65,8 @@ export default async function handler(req, res) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Website contact <onboarding@resend.dev>",
-        to: email.trim(),
+        from: "Website contact <onboarding@resend.dev>", // or your verified domain
+        to: toAddresses,
         reply_to: email.trim(),
         subject: `Website message from ${name.trim()}`,
         text: [
@@ -84,22 +82,20 @@ export default async function handler(req, res) {
 
     if (!resendResponse.ok) {
       console.error("Resend error:", result);
+      setCorsHeaders(res, origin);
       return res
         .status(502)
-        .setHeader(headers)
         .json({ error: "Email provider rejected the request." });
     }
 
-    return res.status(200).setHeader(headers).json({
+    setCorsHeaders(res, origin);
+    return res.status(200).json({
       ok: true,
       id: result.id,
     });
   } catch (error) {
     console.error("Unexpected send error:", error);
-
-    return res
-      .status(500)
-      .setHeader(headers)
-      .json({ error: "Unable to send email." });
+    setCorsHeaders(res, origin);
+    return res.status(500).json({ error: "Unable to send email." });
   }
 }
