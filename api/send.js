@@ -1,11 +1,26 @@
 const allowedOrigins = new Set([
-  "https://YOUR_GITHUB_USERNAME.github.io",
-  "http://localhost:5500",
-  "http://127.0.0.1:5500",
+  "https://whysosergious.github.io",
+  "http://localhost",
+  "http://127.0.0.1",
 ]);
 
+function isLocalhost(origin) {
+  try {
+    const url = new URL(origin);
+    return url.hostname === "localhost" || url.hostname === "127.0.0.1";
+  } catch {
+    return false;
+  }
+}
+
 function setCorsHeaders(res, origin) {
-  const allowedOrigin = allowedOrigins.has(origin) ? origin : "";
+  let allowedOrigin = "";
+
+  if (origin === "https://whysosergious.github.io") {
+    allowedOrigin = origin;
+  } else if (isLocalhost(origin)) {
+    allowedOrigin = origin; // allow any localhost:* for dev
+  }
 
   if (allowedOrigin) {
     res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
