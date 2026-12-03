@@ -17,7 +17,9 @@ function isLocalhost(origin) {
 function setCorsHeaders(res, origin) {
   let allowedOrigin = "";
 
-  if (origin === "https://whysosergious.github.io") {
+  if (origin === "https://metallist-supplier.by") {
+    allowedOrigin = origin;
+  } else if (origin === "https://whysosergious.github.io") {
     allowedOrigin = origin;
   } else if (isLocalhost(origin)) {
     allowedOrigin = origin; // allow any localhost:* for dev
