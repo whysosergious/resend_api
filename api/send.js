@@ -2,6 +2,7 @@ const allowedOrigins = new Set([
   "https://whysosergious.github.io",
   "http://localhost",
   "http://127.0.0.1",
+  "https://metallist-supplier.by",
 ]);
 
 function isLocalhost(origin) {
